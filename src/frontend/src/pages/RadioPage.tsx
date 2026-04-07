@@ -36,12 +36,9 @@ export default function RadioPage() {
     });
   }, [filter, search]);
 
+  // Always pass the station so play() gets called — whether switching or toggling
   const handleStationClick = (station: Station) => {
-    if (player.currentStation?.id === station.id) {
-      player.togglePlay();
-    } else {
-      player.play(station);
-    }
+    player.togglePlay(station);
   };
 
   return (

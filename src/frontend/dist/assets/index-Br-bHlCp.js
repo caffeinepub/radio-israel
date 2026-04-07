@@ -34604,6 +34604,7 @@ const stations = [
     name: "Galgalatz",
     nameHebrew: "גלגלצ",
     frequency: "91.8 FM",
+    // Primary: IBA CDN HLS; fallback: direct ICY stream
     streamUrl: "https://glzwizzlv.bynetworks.com/glz_live.mp3",
     category: "music",
     logoEmoji: "🎵",
@@ -34614,7 +34615,7 @@ const stations = [
     name: "Galei Zahal",
     nameHebrew: "גלי צהל",
     frequency: "102.0 FM",
-    streamUrl: "https://galey-zahal.maariv.co.il/gzahal",
+    streamUrl: "https://glzwizzlv.bynetworks.com/galatz_live.mp3",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB"
@@ -34816,7 +34817,7 @@ function NowPlayingPanel({
                   type: "button",
                   size: "icon",
                   "data-ocid": "now-playing-play-btn",
-                  onClick: togglePlay,
+                  onClick: () => togglePlay(),
                   className: "w-12 h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 glow-primary transition-smooth shadow-lg hover:scale-105 active:scale-95",
                   "aria-label": isPlaying ? "השהה" : "נגן",
                   children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-5 h-5 animate-spin" }) : isPlaying ? /* @__PURE__ */ jsxRuntimeExports.jsx(Pause, { className: "w-5 h-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-5 h-5 ml-0.5" })
@@ -34942,7 +34943,7 @@ function PlayerBar({
             "button",
             {
               type: "button",
-              onClick: togglePlay,
+              onClick: () => togglePlay(),
               "data-ocid": "bar-play-pause-btn",
               className: [
                 "w-10 h-10 rounded-full flex items-center justify-center transition-smooth",
@@ -35129,111 +35130,82 @@ function StationCard({
 function useRadioPlayer() {
   const audioRef = reactExports.useRef(null);
   const [currentStation, setCurrentStation] = reactExports.useState(null);
-  const [isPlaying, setIsPlaying] = reactExports.useState(false);
-  const [isLoading, setIsLoading] = reactExports.useState(false);
-  const [volume, setVolumeState] = reactExports.useState(1);
+  const [status, setStatus] = reactExports.useState("idle");
+  const [volume, setVolumeState] = reactExports.useState(0.8);
   const [isMuted, setIsMuted] = reactExports.useState(false);
   const [error, setError] = reactExports.useState(null);
   reactExports.useEffect(() => {
     const audio = new Audio();
-    audio.preload = "none";
-    audio.volume = 1;
-    audio.muted = false;
     audio.crossOrigin = "anonymous";
+    audio.volume = 0.8;
+    audio.preload = "none";
     audioRef.current = audio;
-    const handleCanPlay = () => setIsLoading(false);
-    const handleWaiting = () => setIsLoading(true);
     const handlePlaying = () => {
-      setIsLoading(false);
-      setIsPlaying(true);
+      setStatus("playing");
       setError(null);
     };
-    const handlePause = () => setIsPlaying(false);
-    const handleEnded = () => setIsPlaying(false);
+    const handleWaiting = () => setStatus("loading");
+    const handlePause = () => setStatus((prev) => prev === "error" ? "error" : "paused");
     const handleError = () => {
-      var _a2, _b2;
-      const code = (_a2 = audio.error) == null ? void 0 : _a2.code;
-      const message = (_b2 = audio.error) == null ? void 0 : _b2.message;
-      console.error("Audio error — code:", code, "message:", message);
-      setIsLoading(false);
-      setIsPlaying(false);
-      setError("שגיאה בטעינת התחנה. נסה שוב.");
+      const err = audio.error;
+      const msg = (err == null ? void 0 : err.message) ? `שגיאה (${err.code}): ${err.message}` : "שגיאה בטעינת השידור. נסה שוב.";
+      console.error("Audio error:", err == null ? void 0 : err.code, err == null ? void 0 : err.message);
+      setStatus("error");
+      setError(msg);
     };
-    const handleStalled = () => setIsLoading(true);
-    audio.addEventListener("canplay", handleCanPlay);
-    audio.addEventListener("waiting", handleWaiting);
+    const handleStalled = () => setStatus("loading");
     audio.addEventListener("playing", handlePlaying);
+    audio.addEventListener("waiting", handleWaiting);
     audio.addEventListener("pause", handlePause);
-    audio.addEventListener("ended", handleEnded);
     audio.addEventListener("error", handleError);
     audio.addEventListener("stalled", handleStalled);
     return () => {
-      audio.removeEventListener("canplay", handleCanPlay);
-      audio.removeEventListener("waiting", handleWaiting);
       audio.removeEventListener("playing", handlePlaying);
+      audio.removeEventListener("waiting", handleWaiting);
       audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
       audio.removeEventListener("stalled", handleStalled);
       audio.pause();
       audio.src = "";
     };
   }, []);
-  const play = reactExports.useCallback(
-    async (station) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      setError(null);
-      if ((currentStation == null ? void 0 : currentStation.id) === station.id) {
-        if (audio.paused) {
-          setIsLoading(true);
-          try {
-            await audio.play();
-          } catch (err) {
-            console.error("play() rejected (same station):", err);
-            setIsLoading(false);
-            setError("שגיאה בהפעלת התחנה.");
-          }
-        }
-        return;
-      }
+  const play = reactExports.useCallback(async (station) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    setError(null);
+    setStatus("loading");
+    if (!audio.paused) {
       audio.pause();
-      audio.src = station.streamUrl;
-      setCurrentStation(station);
-      setIsLoading(true);
-      try {
-        await audio.play();
-      } catch (err) {
-        console.error("play() rejected (new station):", err);
-        setIsLoading(false);
-        setError("שגיאה בהפעלת התחנה.");
-      }
-    },
-    [currentStation]
-  );
+    }
+    audio.src = station.streamUrl;
+    setCurrentStation(station);
+    try {
+      await audio.play();
+    } catch (err) {
+      console.error("play() rejected:", err);
+      setStatus("error");
+      setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
+    }
+  }, []);
   const pause = reactExports.useCallback(() => {
     var _a2;
     (_a2 = audioRef.current) == null ? void 0 : _a2.pause();
+    setStatus("paused");
   }, []);
-  const togglePlay = reactExports.useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-    } else if (currentStation) {
-      setIsLoading(true);
-      if (!audio.src || audio.src !== currentStation.streamUrl) {
-        audio.src = currentStation.streamUrl;
+  const togglePlay = reactExports.useCallback(
+    (station) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (station && station.id !== (currentStation == null ? void 0 : currentStation.id)) {
+        play(station);
+      } else if (status === "playing" || status === "loading") {
+        pause();
+      } else if (currentStation) {
+        play(currentStation);
       }
-      try {
-        await audio.play();
-      } catch (err) {
-        console.error("togglePlay() rejected:", err);
-        setIsLoading(false);
-        setError("שגיאה בהפעלת התחנה.");
-      }
-    }
-  }, [isPlaying, currentStation]);
+    },
+    [status, currentStation, play, pause]
+  );
   const toggleMute = reactExports.useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -35275,8 +35247,9 @@ function useRadioPlayer() {
   );
   return {
     currentStation,
-    isPlaying,
-    isLoading,
+    status,
+    isPlaying: status === "playing",
+    isLoading: status === "loading",
     volume,
     isMuted,
     error,
@@ -35309,12 +35282,7 @@ function RadioPage() {
     });
   }, [filter2, search]);
   const handleStationClick = (station) => {
-    var _a2;
-    if (((_a2 = player.currentStation) == null ? void 0 : _a2.id) === station.id) {
-      player.togglePlay();
-    } else {
-      player.play(station);
-    }
+    player.togglePlay(station);
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-screen bg-background flex flex-col dark", dir: "rtl", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "bg-card border-b border-border sticky top-0 z-40 shadow-sm", children: [

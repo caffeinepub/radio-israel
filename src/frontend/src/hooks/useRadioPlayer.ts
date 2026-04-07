@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Station } from "../types/station";
 
+export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
+
 export interface RadioPlayerState {
   currentStation: Station | null;
   isPlaying: boolean;
@@ -8,68 +10,63 @@ export interface RadioPlayerState {
   volume: number;
   isMuted: boolean;
   error: string | null;
+  status: PlayerStatus;
 }
 
 export interface RadioPlayerActions {
   play: (station: Station) => void;
   pause: () => void;
-  togglePlay: () => void;
+  togglePlay: (station?: Station) => void;
   toggleMute: () => void;
   setVolume: (value: number) => void;
-  nextStation: (stations: Station[]) => void;
-  prevStation: (stations: Station[]) => void;
+  nextStation: (stationList: Station[]) => void;
+  prevStation: (stationList: Station[]) => void;
 }
 
 export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentStation, setCurrentStation] = useState<Station | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [volume, setVolumeState] = useState(1.0);
+  const [status, setStatus] = useState<PlayerStatus>("idle");
+  const [volume, setVolumeState] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Create audio element ONCE on mount — never recreate
   useEffect(() => {
     const audio = new Audio();
-    audio.preload = "none";
-    audio.volume = 1.0;
-    audio.muted = false;
     audio.crossOrigin = "anonymous";
+    audio.volume = 0.8;
+    audio.preload = "none";
     audioRef.current = audio;
 
-    const handleCanPlay = () => setIsLoading(false);
-    const handleWaiting = () => setIsLoading(true);
     const handlePlaying = () => {
-      setIsLoading(false);
-      setIsPlaying(true);
+      setStatus("playing");
       setError(null);
     };
-    const handlePause = () => setIsPlaying(false);
-    const handleEnded = () => setIsPlaying(false);
+    const handleWaiting = () => setStatus("loading");
+    const handlePause = () =>
+      setStatus((prev) => (prev === "error" ? "error" : "paused"));
     const handleError = () => {
-      const code = audio.error?.code;
-      const message = audio.error?.message;
-      console.error("Audio error — code:", code, "message:", message);
-      setIsLoading(false);
-      setIsPlaying(false);
-      setError("שגיאה בטעינת התחנה. נסה שוב.");
+      const err = audio.error;
+      const msg = err?.message
+        ? `שגיאה (${err.code}): ${err.message}`
+        : "שגיאה בטעינת השידור. נסה שוב.";
+      console.error("Audio error:", err?.code, err?.message);
+      setStatus("error");
+      setError(msg);
     };
-    const handleStalled = () => setIsLoading(true);
+    const handleStalled = () => setStatus("loading");
 
-    audio.addEventListener("canplay", handleCanPlay);
-    audio.addEventListener("waiting", handleWaiting);
     audio.addEventListener("playing", handlePlaying);
+    audio.addEventListener("waiting", handleWaiting);
     audio.addEventListener("pause", handlePause);
-    audio.addEventListener("ended", handleEnded);
     audio.addEventListener("error", handleError);
     audio.addEventListener("stalled", handleStalled);
 
     return () => {
-      audio.removeEventListener("canplay", handleCanPlay);
-      audio.removeEventListener("waiting", handleWaiting);
       audio.removeEventListener("playing", handlePlaying);
+      audio.removeEventListener("waiting", handleWaiting);
       audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
       audio.removeEventListener("stalled", handleStalled);
       audio.pause();
@@ -77,69 +74,53 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
     };
   }, []);
 
-  const play = useCallback(
-    async (station: Station) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-
-      setError(null);
-
-      // Same station, just resume
-      if (currentStation?.id === station.id) {
-        if (audio.paused) {
-          setIsLoading(true);
-          try {
-            await audio.play();
-          } catch (err) {
-            console.error("play() rejected (same station):", err);
-            setIsLoading(false);
-            setError("שגיאה בהפעלת התחנה.");
-          }
-        }
-        return;
-      }
-
-      // New station — pause current, set src, play (no load() for streams)
-      audio.pause();
-      audio.src = station.streamUrl;
-      setCurrentStation(station);
-      setIsLoading(true);
-
-      try {
-        await audio.play();
-      } catch (err) {
-        console.error("play() rejected (new station):", err);
-        setIsLoading(false);
-        setError("שגיאה בהפעלת התחנה.");
-      }
-    },
-    [currentStation],
-  );
-
-  const pause = useCallback(() => {
-    audioRef.current?.pause();
-  }, []);
-
-  const togglePlay = useCallback(async () => {
+  const play = useCallback(async (station: Station) => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (isPlaying) {
+    setError(null);
+    setStatus("loading");
+
+    // Pause current playback before switching
+    if (!audio.paused) {
       audio.pause();
-    } else if (currentStation) {
-      setIsLoading(true);
-      if (!audio.src || audio.src !== currentStation.streamUrl) {
-        audio.src = currentStation.streamUrl;
-      }
-      try {
-        await audio.play();
-      } catch (err) {
-        console.error("togglePlay() rejected:", err);
-        setIsLoading(false);
-        setError("שגיאה בהפעלת התחנה.");
-      }
     }
-  }, [isPlaying, currentStation]);
+
+    // Set new source — do NOT call audio.load() for live streams
+    audio.src = station.streamUrl;
+    setCurrentStation(station);
+
+    try {
+      await audio.play();
+    } catch (err) {
+      console.error("play() rejected:", err);
+      setStatus("error");
+      setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
+    }
+  }, []);
+
+  const pause = useCallback(() => {
+    audioRef.current?.pause();
+    setStatus("paused");
+  }, []);
+
+  const togglePlay = useCallback(
+    (station?: Station) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+
+      if (station && station.id !== currentStation?.id) {
+        // Different station — play it
+        play(station);
+      } else if (status === "playing" || status === "loading") {
+        pause();
+      } else if (currentStation) {
+        // Resume — re-set src and play (no load() for live streams)
+        play(currentStation);
+      }
+    },
+    [status, currentStation, play, pause],
+  );
 
   const toggleMute = useCallback(() => {
     const audio = audioRef.current;
@@ -187,8 +168,9 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
 
   return {
     currentStation,
-    isPlaying,
-    isLoading,
+    status,
+    isPlaying: status === "playing",
+    isLoading: status === "loading",
     volume,
     isMuted,
     error,

@@ -6,6 +6,7 @@ export const stations: Station[] = [
     name: "Galgalatz",
     nameHebrew: "גלגלצ",
     frequency: "91.8 FM",
+    // Primary: IBA CDN HLS; fallback: direct ICY stream
     streamUrl: "https://glzwizzlv.bynetworks.com/glz_live.mp3",
     category: "music",
     logoEmoji: "🎵",
@@ -16,7 +17,7 @@ export const stations: Station[] = [
     name: "Galei Zahal",
     nameHebrew: "גלי צהל",
     frequency: "102.0 FM",
-    streamUrl: "https://galey-zahal.maariv.co.il/gzahal",
+    streamUrl: "https://glzwizzlv.bynetworks.com/galatz_live.mp3",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB",

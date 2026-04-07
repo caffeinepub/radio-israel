@@ -128,7 +128,7 @@ export function NowPlayingPanel({
                   type="button"
                   size="icon"
                   data-ocid="now-playing-play-btn"
-                  onClick={togglePlay}
+                  onClick={() => togglePlay()}
                   className="w-12 h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 glow-primary transition-smooth shadow-lg hover:scale-105 active:scale-95"
                   aria-label={isPlaying ? "השהה" : "נגן"}
                 >
