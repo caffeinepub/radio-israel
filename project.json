@@ -1,0 +1,21 @@
+{
+  "overview": "A beautiful radio player app featuring Israel's most popular radio stations. Listen to live streams, browse by category, search stations, and enjoy seamless audio playback with a sleek now-playing interface.",
+  "features": [
+    "Live streaming of popular Israeli radio stations",
+    "Station grid with logos and names",
+    "Now-playing panel with play/pause and volume controls",
+    "Search and category filtering",
+    "Mobile-responsive design",
+    "Previous/next station navigation"
+  ],
+  "category": "entertainment",
+  "tags": [
+    "radio",
+    "israel",
+    "music",
+    "streaming",
+    "audio",
+    "entertainment"
+  ],
+  "last_updated": "2026-04-07T20:59:55.903Z"
+}
