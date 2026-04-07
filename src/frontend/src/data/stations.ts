@@ -6,7 +6,6 @@ export const stations: Station[] = [
     name: "Galgalatz",
     nameHebrew: "גלגלצ",
     frequency: "91.8 FM",
-    // Primary: IBA CDN HLS; fallback: direct ICY stream
     streamUrl: "https://glzwizzlv.bynetworks.com/glz_live.mp3",
     category: "music",
     logoEmoji: "🎵",
@@ -15,9 +14,9 @@ export const stations: Station[] = [
   {
     id: "galei-zahal",
     name: "Galei Zahal",
-    nameHebrew: "גלי צהל",
+    nameHebrew: 'גלי צה"ל',
     frequency: "102.0 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/galatz_live.mp3",
+    streamUrl: "https://galgalatzwizzlv.bynetworks.com/galgalatz_live.mp3",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB",
@@ -25,7 +24,7 @@ export const stations: Station[] = [
   {
     id: "kan-bet",
     name: "Kan Bet",
-    nameHebrew: "כאן ב",
+    nameHebrew: "כאן ב'",
     frequency: "96.5 FM",
     streamUrl: "https://icecast.kan.org.il/kanbet_mp3.mp3",
     category: "news",
@@ -35,7 +34,7 @@ export const stations: Station[] = [
   {
     id: "kan-gimel",
     name: "Kan Gimel",
-    nameHebrew: "כאן ג",
+    nameHebrew: "כאן ג'",
     frequency: "99.5 FM",
     streamUrl: "https://icecast.kan.org.il/kangimel_mp3.mp3",
     category: "music",
@@ -105,7 +104,7 @@ export const stations: Station[] = [
   {
     id: "reshet-gimel",
     name: "Reshet Gimel",
-    nameHebrew: "רשת ג",
+    nameHebrew: "רשת ג'",
     frequency: "88.0 FM",
     streamUrl: "https://reshetgimel.cdnlive.nimiz.net/gimel",
     category: "music",

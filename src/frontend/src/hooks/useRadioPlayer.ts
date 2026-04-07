@@ -24,6 +24,7 @@ export interface RadioPlayerActions {
 }
 
 export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
+  // Use a ref to hold the audio element — recreated per station
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentStation, setCurrentStation] = useState<Station | null>(null);
   const [status, setStatus] = useState<PlayerStatus>("idle");
@@ -31,139 +32,226 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
   const [isMuted, setIsMuted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Create audio element ONCE on mount — never recreate
+  // Timeout ref for loading guard
+  const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ref to track latest station to avoid stale closure issues
+  const currentStationRef = useRef<Station | null>(null);
+  const volumeRef = useRef(0.8);
+  const isMutedRef = useRef(false);
+
+  // Keep refs in sync
   useEffect(() => {
-    const audio = new Audio();
-    audio.crossOrigin = "anonymous";
-    audio.volume = 0.8;
-    audio.preload = "none";
-    audioRef.current = audio;
+    currentStationRef.current = currentStation;
+  }, [currentStation]);
 
-    const handlePlaying = () => {
-      setStatus("playing");
-      setError(null);
-    };
-    const handleWaiting = () => setStatus("loading");
-    const handlePause = () =>
-      setStatus((prev) => (prev === "error" ? "error" : "paused"));
-    const handleError = () => {
-      const err = audio.error;
-      const msg = err?.message
-        ? `שגיאה (${err.code}): ${err.message}`
-        : "שגיאה בטעינת השידור. נסה שוב.";
-      console.error("Audio error:", err?.code, err?.message);
-      setStatus("error");
-      setError(msg);
-    };
-    const handleStalled = () => setStatus("loading");
+  useEffect(() => {
+    volumeRef.current = volume;
+  }, [volume]);
 
-    audio.addEventListener("playing", handlePlaying);
-    audio.addEventListener("waiting", handleWaiting);
-    audio.addEventListener("pause", handlePause);
-    audio.addEventListener("error", handleError);
-    audio.addEventListener("stalled", handleStalled);
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
 
-    return () => {
-      audio.removeEventListener("playing", handlePlaying);
-      audio.removeEventListener("waiting", handleWaiting);
-      audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("error", handleError);
-      audio.removeEventListener("stalled", handleStalled);
+  // Tear down audio element and clear timeout
+  const destroyAudio = useCallback(() => {
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
+    const audio = audioRef.current;
+    if (audio) {
       audio.pause();
       audio.src = "";
+      audio.onplaying = null;
+      audio.onwaiting = null;
+      audio.onpause = null;
+      audio.onerror = null;
+      audio.onstalled = null;
+      audio.oncanplay = null;
+      audioRef.current = null;
+    }
+  }, []);
+
+  // Clean up on unmount
+  useEffect(() => {
+    return () => {
+      destroyAudio();
     };
-  }, []);
+  }, [destroyAudio]);
 
-  const play = useCallback(async (station: Station) => {
-    const audio = audioRef.current;
-    if (!audio) return;
+  const play = useCallback(
+    async (station: Station) => {
+      // Destroy previous audio — fresh element per station prevents state pollution
+      destroyAudio();
 
-    setError(null);
-    setStatus("loading");
+      setError(null);
+      setStatus("loading");
+      setCurrentStation(station);
+      currentStationRef.current = station;
 
-    // Pause current playback before switching
-    if (!audio.paused) {
-      audio.pause();
-    }
+      // Create a brand new Audio element — no crossOrigin to avoid CORS failures
+      const audio = new Audio();
+      audio.volume = volumeRef.current;
+      audio.muted = isMutedRef.current;
+      audio.preload = "none";
+      audioRef.current = audio;
 
-    // Set new source — do NOT call audio.load() for live streams
-    audio.src = station.streamUrl;
-    setCurrentStation(station);
+      // Wire up events
+      audio.onplaying = () => {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        setStatus("playing");
+        setError(null);
+      };
 
-    try {
-      await audio.play();
-    } catch (err) {
-      console.error("play() rejected:", err);
-      setStatus("error");
-      setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
-    }
-  }, []);
+      audio.onwaiting = () => {
+        setStatus("loading");
+      };
+
+      audio.onstalled = () => {
+        setStatus("loading");
+      };
+
+      audio.onpause = () => {
+        setStatus((prev) => (prev === "error" ? "error" : "paused"));
+      };
+
+      audio.onerror = () => {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        const err = audio.error;
+        const msg =
+          err && err.code === 4
+            ? "פורמט השידור אינו נתמך בדפדפן זה"
+            : err && err.code === 3
+              ? "לא ניתן לטעון את השידור — נסה שוב"
+              : err && err.code === 2
+                ? "שגיאת רשת — בדוק את החיבור"
+                : "שגיאה בטעינת השידור. נסה שוב.";
+        setStatus("error");
+        setError(msg);
+      };
+
+      // Set loading timeout — if still loading after 8s, show error
+      loadingTimeoutRef.current = setTimeout(() => {
+        setStatus((prev) => {
+          if (prev === "loading") {
+            setError("לא ניתן להתחבר לתחנה — נסה שוב");
+            return "error";
+          }
+          return prev;
+        });
+      }, 8000);
+
+      // Assign source and attempt playback
+      audio.src = station.streamUrl;
+
+      try {
+        await audio.play();
+      } catch (err) {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        const domErr = err as DOMException;
+        if (domErr.name === "NotAllowedError") {
+          // Browser autoplay policy — tell user to click again
+          setStatus("paused");
+          setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
+        } else if (domErr.name === "AbortError") {
+          // User acted too fast — ignore silently
+          setStatus("paused");
+          setError(null);
+        } else {
+          setStatus("error");
+          setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
+        }
+      }
+    },
+    [destroyAudio],
+  );
 
   const pause = useCallback(() => {
-    audioRef.current?.pause();
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
     setStatus("paused");
   }, []);
 
   const togglePlay = useCallback(
     (station?: Station) => {
-      const audio = audioRef.current;
-      if (!audio) return;
+      const targetStation = station ?? currentStationRef.current;
+      if (!targetStation) return;
 
-      if (station && station.id !== currentStation?.id) {
-        // Different station — play it
-        play(station);
-      } else if (status === "playing" || status === "loading") {
+      const isDifferentStation =
+        station && station.id !== currentStationRef.current?.id;
+
+      if (isDifferentStation) {
+        // Always play a different station regardless of current status
+        play(targetStation);
+      } else if (status === "playing") {
+        // Same station and currently playing → pause
         pause();
-      } else if (currentStation) {
-        // Resume — re-set src and play (no load() for live streams)
-        play(currentStation);
+      } else {
+        // Same station and NOT playing (paused/idle/error/loading) → play
+        // NOTE: We also allow re-play when loading to handle stuck states
+        play(targetStation);
       }
     },
-    [status, currentStation, play, pause],
+    [status, play, pause],
   );
 
   const toggleMute = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    const next = !isMuted;
-    audio.muted = next;
+    const next = !isMutedRef.current;
+    isMutedRef.current = next;
+    if (audio) audio.muted = next;
     setIsMuted(next);
-  }, [isMuted]);
+  }, []);
 
-  const setVolume = useCallback(
-    (value: number) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      const clamped = Math.max(0, Math.min(1, value));
-      audio.volume = clamped;
-      setVolumeState(clamped);
-      if (clamped > 0 && isMuted) {
-        audio.muted = false;
-        setIsMuted(false);
-      }
-    },
-    [isMuted],
-  );
+  const setVolume = useCallback((value: number) => {
+    const audio = audioRef.current;
+    const clamped = Math.max(0, Math.min(1, value));
+    volumeRef.current = clamped;
+    if (audio) audio.volume = clamped;
+    setVolumeState(clamped);
+    if (clamped > 0 && isMutedRef.current) {
+      isMutedRef.current = false;
+      if (audio) audio.muted = false;
+      setIsMuted(false);
+    }
+  }, []);
 
   const nextStation = useCallback(
     (stationList: Station[]) => {
-      if (!currentStation || stationList.length === 0) return;
-      const idx = stationList.findIndex((s) => s.id === currentStation.id);
+      const cur = currentStationRef.current;
+      if (!cur || stationList.length === 0) return;
+      const idx = stationList.findIndex((s) => s.id === cur.id);
       const next = stationList[(idx + 1) % stationList.length];
       play(next);
     },
-    [currentStation, play],
+    [play],
   );
 
   const prevStation = useCallback(
     (stationList: Station[]) => {
-      if (!currentStation || stationList.length === 0) return;
-      const idx = stationList.findIndex((s) => s.id === currentStation.id);
+      const cur = currentStationRef.current;
+      if (!cur || stationList.length === 0) return;
+      const idx = stationList.findIndex((s) => s.id === cur.id);
       const prev =
         stationList[(idx - 1 + stationList.length) % stationList.length];
       play(prev);
     },
-    [currentStation, play],
+    [play],
   );
 
   return {

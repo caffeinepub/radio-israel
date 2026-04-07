@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   Pause,
   Play,
   RefreshCw,
@@ -59,17 +60,24 @@ export function PlayerBar({
                 <p className="text-sm font-semibold font-display text-foreground truncate leading-tight">
                   {currentStation.nameHebrew}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
                   {error ? (
-                    <span className="text-destructive">שגיאה בטעינה</span>
+                    <>
+                      <AlertCircle className="w-3 h-3 text-destructive shrink-0" />
+                      <span className="text-destructive truncate">{error}</span>
+                    </>
+                  ) : isLoading ? (
+                    <span className="text-primary">מתחבר...</span>
+                  ) : isPlaying ? (
+                    <span className="text-primary">● שידור חי</span>
                   ) : (
-                    currentStation.frequency
+                    <span>{currentStation.frequency}</span>
                   )}
                 </p>
               </div>
             </div>
 
-            {/* Playback controls */}
+            {/* Playback controls — play button ALWAYS clickable */}
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
@@ -88,7 +96,7 @@ export function PlayerBar({
                 className={[
                   "w-10 h-10 rounded-full flex items-center justify-center transition-smooth",
                   "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md glow-primary",
-                  "hover:scale-105 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed",
+                  "hover:scale-105 active:scale-95",
                 ].join(" ")}
                 aria-label={isPlaying ? "השהה" : "נגן"}
               >

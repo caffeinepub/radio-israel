@@ -25,6 +25,7 @@ export function NowPlayingPanel({
   volume,
   isMuted,
   error,
+  status,
   togglePlay,
   toggleMute,
   setVolume,
@@ -56,7 +57,7 @@ export function NowPlayingPanel({
               <span role="img" aria-hidden="true">
                 {currentStation.logoEmoji}
               </span>
-              {isPlaying && !isLoading && (
+              {isPlaying && (
                 <span className="absolute inset-0 rounded-2xl animate-ping opacity-15 ring-2 ring-primary" />
               )}
             </div>
@@ -86,8 +87,8 @@ export function NowPlayingPanel({
                 </div>
               )}
 
-              {/* Buffering bars */}
-              {isLoading && !error && (
+              {/* Buffering indicator */}
+              {isLoading && (
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <div className="flex items-end gap-0.5">
                     {[0, 1, 2, 3].map((i) => (
@@ -103,6 +104,15 @@ export function NowPlayingPanel({
                   </div>
                   <span className="text-xs text-muted-foreground">
                     מתחבר...
+                  </span>
+                </div>
+              )}
+
+              {/* Paused / idle indicator */}
+              {(status === "paused" || status === "idle") && !error && (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-xs text-muted-foreground">
+                    מושהה — לחץ לניגון
                   </span>
                 </div>
               )}
@@ -124,6 +134,7 @@ export function NowPlayingPanel({
                   <SkipBack className="w-4 h-4" />
                 </Button>
 
+                {/* Play button — ALWAYS clickable, never disabled */}
                 <Button
                   type="button"
                   size="icon"
@@ -184,12 +195,14 @@ export function NowPlayingPanel({
             </div>
           </div>
 
-          {/* Error state */}
+          {/* Error state — show message + retry */}
           {error && (
             <div className="mt-4 flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-destructive/10 border border-destructive/30">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
-                <span className="text-sm text-destructive">שגיאה בטעינה</span>
+                <span className="text-sm text-destructive truncate">
+                  {error}
+                </span>
               </div>
               <button
                 type="button"

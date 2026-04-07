@@ -34604,7 +34604,6 @@ const stations = [
     name: "Galgalatz",
     nameHebrew: "גלגלצ",
     frequency: "91.8 FM",
-    // Primary: IBA CDN HLS; fallback: direct ICY stream
     streamUrl: "https://glzwizzlv.bynetworks.com/glz_live.mp3",
     category: "music",
     logoEmoji: "🎵",
@@ -34613,9 +34612,9 @@ const stations = [
   {
     id: "galei-zahal",
     name: "Galei Zahal",
-    nameHebrew: "גלי צהל",
+    nameHebrew: 'גלי צה"ל',
     frequency: "102.0 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/galatz_live.mp3",
+    streamUrl: "https://galgalatzwizzlv.bynetworks.com/galgalatz_live.mp3",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB"
@@ -34623,7 +34622,7 @@ const stations = [
   {
     id: "kan-bet",
     name: "Kan Bet",
-    nameHebrew: "כאן ב",
+    nameHebrew: "כאן ב'",
     frequency: "96.5 FM",
     streamUrl: "https://icecast.kan.org.il/kanbet_mp3.mp3",
     category: "news",
@@ -34633,7 +34632,7 @@ const stations = [
   {
     id: "kan-gimel",
     name: "Kan Gimel",
-    nameHebrew: "כאן ג",
+    nameHebrew: "כאן ג'",
     frequency: "99.5 FM",
     streamUrl: "https://icecast.kan.org.il/kangimel_mp3.mp3",
     category: "music",
@@ -34703,7 +34702,7 @@ const stations = [
   {
     id: "reshet-gimel",
     name: "Reshet Gimel",
-    nameHebrew: "רשת ג",
+    nameHebrew: "רשת ג'",
     frequency: "88.0 FM",
     streamUrl: "https://reshetgimel.cdnlive.nimiz.net/gimel",
     category: "music",
@@ -34734,6 +34733,7 @@ function NowPlayingPanel({
   volume,
   isMuted,
   error,
+  status,
   togglePlay,
   toggleMute,
   setVolume,
@@ -34762,7 +34762,7 @@ function NowPlayingPanel({
               },
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { role: "img", "aria-hidden": "true", children: currentStation.logoEmoji }),
-                isPlaying && !isLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inset-0 rounded-2xl animate-ping opacity-15 ring-2 ring-primary" })
+                isPlaying && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute inset-0 rounded-2xl animate-ping opacity-15 ring-2 ring-primary" })
               ]
             }
           ),
@@ -34781,7 +34781,7 @@ function NowPlayingPanel({
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-primary animate-pulse" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-primary font-medium", children: "שידור חי" })
             ] }),
-            isLoading && !error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 mt-0.5", children: [
+            isLoading && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 mt-0.5", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-end gap-0.5", children: [0, 1, 2, 3].map((i) => /* @__PURE__ */ jsxRuntimeExports.jsx(
                 "span",
                 {
@@ -34794,7 +34794,8 @@ function NowPlayingPanel({
                 i
               )) }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "מתחבר..." })
-            ] })
+            ] }),
+            (status === "paused" || status === "idle") && !error && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-1.5 mt-0.5", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-muted-foreground", children: "מושהה — לחץ לניגון" }) })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-4 shrink-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
@@ -34867,9 +34868,9 @@ function NowPlayingPanel({
           ] })
         ] }),
         error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-destructive/10 border border-destructive/30", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-destructive shrink-0" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-destructive", children: "שגיאה בטעינה" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-destructive truncate", children: error })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
@@ -34924,7 +34925,10 @@ function PlayerBar({
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold font-display text-foreground truncate leading-tight", children: currentStation.nameHebrew }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground", children: error ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive", children: "שגיאה בטעינה" }) : currentStation.frequency })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-muted-foreground flex items-center gap-1", children: error ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-3 h-3 text-destructive shrink-0" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-destructive truncate", children: error })
+            ] }) : isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-primary", children: "מתחבר..." }) : isPlaying ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-primary", children: "● שידור חי" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: currentStation.frequency }) })
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 shrink-0", children: [
@@ -34948,7 +34952,7 @@ function PlayerBar({
               className: [
                 "w-10 h-10 rounded-full flex items-center justify-center transition-smooth",
                 "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md glow-primary",
-                "hover:scale-105 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                "hover:scale-105 active:scale-95"
               ].join(" "),
               "aria-label": isPlaying ? "השהה" : "נגן",
               children: isLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-4 h-4 animate-spin" }) : isPlaying ? /* @__PURE__ */ jsxRuntimeExports.jsx(Pause, { className: "w-4 h-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "w-4 h-4 ml-0.5" })
@@ -35134,116 +35138,178 @@ function useRadioPlayer() {
   const [volume, setVolumeState] = reactExports.useState(0.8);
   const [isMuted, setIsMuted] = reactExports.useState(false);
   const [error, setError] = reactExports.useState(null);
+  const loadingTimeoutRef = reactExports.useRef(null);
+  const currentStationRef = reactExports.useRef(null);
+  const volumeRef = reactExports.useRef(0.8);
+  const isMutedRef = reactExports.useRef(false);
   reactExports.useEffect(() => {
-    const audio = new Audio();
-    audio.crossOrigin = "anonymous";
-    audio.volume = 0.8;
-    audio.preload = "none";
-    audioRef.current = audio;
-    const handlePlaying = () => {
-      setStatus("playing");
-      setError(null);
-    };
-    const handleWaiting = () => setStatus("loading");
-    const handlePause = () => setStatus((prev) => prev === "error" ? "error" : "paused");
-    const handleError = () => {
-      const err = audio.error;
-      const msg = (err == null ? void 0 : err.message) ? `שגיאה (${err.code}): ${err.message}` : "שגיאה בטעינת השידור. נסה שוב.";
-      console.error("Audio error:", err == null ? void 0 : err.code, err == null ? void 0 : err.message);
-      setStatus("error");
-      setError(msg);
-    };
-    const handleStalled = () => setStatus("loading");
-    audio.addEventListener("playing", handlePlaying);
-    audio.addEventListener("waiting", handleWaiting);
-    audio.addEventListener("pause", handlePause);
-    audio.addEventListener("error", handleError);
-    audio.addEventListener("stalled", handleStalled);
-    return () => {
-      audio.removeEventListener("playing", handlePlaying);
-      audio.removeEventListener("waiting", handleWaiting);
-      audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("error", handleError);
-      audio.removeEventListener("stalled", handleStalled);
+    currentStationRef.current = currentStation;
+  }, [currentStation]);
+  reactExports.useEffect(() => {
+    volumeRef.current = volume;
+  }, [volume]);
+  reactExports.useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+  const destroyAudio = reactExports.useCallback(() => {
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
+    const audio = audioRef.current;
+    if (audio) {
       audio.pause();
       audio.src = "";
-    };
+      audio.onplaying = null;
+      audio.onwaiting = null;
+      audio.onpause = null;
+      audio.onerror = null;
+      audio.onstalled = null;
+      audio.oncanplay = null;
+      audioRef.current = null;
+    }
   }, []);
-  const play = reactExports.useCallback(async (station) => {
+  reactExports.useEffect(() => {
+    return () => {
+      destroyAudio();
+    };
+  }, [destroyAudio]);
+  const play = reactExports.useCallback(
+    async (station) => {
+      destroyAudio();
+      setError(null);
+      setStatus("loading");
+      setCurrentStation(station);
+      currentStationRef.current = station;
+      const audio = new Audio();
+      audio.volume = volumeRef.current;
+      audio.muted = isMutedRef.current;
+      audio.preload = "none";
+      audioRef.current = audio;
+      audio.onplaying = () => {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        setStatus("playing");
+        setError(null);
+      };
+      audio.onwaiting = () => {
+        setStatus("loading");
+      };
+      audio.onstalled = () => {
+        setStatus("loading");
+      };
+      audio.onpause = () => {
+        setStatus((prev) => prev === "error" ? "error" : "paused");
+      };
+      audio.onerror = () => {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        const err = audio.error;
+        const msg = err && err.code === 4 ? "פורמט השידור אינו נתמך בדפדפן זה" : err && err.code === 3 ? "לא ניתן לטעון את השידור — נסה שוב" : err && err.code === 2 ? "שגיאת רשת — בדוק את החיבור" : "שגיאה בטעינת השידור. נסה שוב.";
+        setStatus("error");
+        setError(msg);
+      };
+      loadingTimeoutRef.current = setTimeout(() => {
+        setStatus((prev) => {
+          if (prev === "loading") {
+            setError("לא ניתן להתחבר לתחנה — נסה שוב");
+            return "error";
+          }
+          return prev;
+        });
+      }, 8e3);
+      audio.src = station.streamUrl;
+      try {
+        await audio.play();
+      } catch (err) {
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        const domErr = err;
+        if (domErr.name === "NotAllowedError") {
+          setStatus("paused");
+          setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
+        } else if (domErr.name === "AbortError") {
+          setStatus("paused");
+          setError(null);
+        } else {
+          setStatus("error");
+          setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
+        }
+      }
+    },
+    [destroyAudio]
+  );
+  const pause = reactExports.useCallback(() => {
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
     const audio = audioRef.current;
-    if (!audio) return;
-    setError(null);
-    setStatus("loading");
-    if (!audio.paused) {
+    if (audio && !audio.paused) {
       audio.pause();
     }
-    audio.src = station.streamUrl;
-    setCurrentStation(station);
-    try {
-      await audio.play();
-    } catch (err) {
-      console.error("play() rejected:", err);
-      setStatus("error");
-      setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
-    }
-  }, []);
-  const pause = reactExports.useCallback(() => {
-    var _a2;
-    (_a2 = audioRef.current) == null ? void 0 : _a2.pause();
     setStatus("paused");
   }, []);
   const togglePlay = reactExports.useCallback(
     (station) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      if (station && station.id !== (currentStation == null ? void 0 : currentStation.id)) {
-        play(station);
-      } else if (status === "playing" || status === "loading") {
+      var _a2;
+      const targetStation = station ?? currentStationRef.current;
+      if (!targetStation) return;
+      const isDifferentStation = station && station.id !== ((_a2 = currentStationRef.current) == null ? void 0 : _a2.id);
+      if (isDifferentStation) {
+        play(targetStation);
+      } else if (status === "playing") {
         pause();
-      } else if (currentStation) {
-        play(currentStation);
+      } else {
+        play(targetStation);
       }
     },
-    [status, currentStation, play, pause]
+    [status, play, pause]
   );
   const toggleMute = reactExports.useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    const next = !isMuted;
-    audio.muted = next;
+    const next = !isMutedRef.current;
+    isMutedRef.current = next;
+    if (audio) audio.muted = next;
     setIsMuted(next);
-  }, [isMuted]);
-  const setVolume = reactExports.useCallback(
-    (value) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      const clamped = Math.max(0, Math.min(1, value));
-      audio.volume = clamped;
-      setVolumeState(clamped);
-      if (clamped > 0 && isMuted) {
-        audio.muted = false;
-        setIsMuted(false);
-      }
-    },
-    [isMuted]
-  );
+  }, []);
+  const setVolume = reactExports.useCallback((value) => {
+    const audio = audioRef.current;
+    const clamped = Math.max(0, Math.min(1, value));
+    volumeRef.current = clamped;
+    if (audio) audio.volume = clamped;
+    setVolumeState(clamped);
+    if (clamped > 0 && isMutedRef.current) {
+      isMutedRef.current = false;
+      if (audio) audio.muted = false;
+      setIsMuted(false);
+    }
+  }, []);
   const nextStation = reactExports.useCallback(
     (stationList) => {
-      if (!currentStation || stationList.length === 0) return;
-      const idx = stationList.findIndex((s) => s.id === currentStation.id);
+      const cur = currentStationRef.current;
+      if (!cur || stationList.length === 0) return;
+      const idx = stationList.findIndex((s) => s.id === cur.id);
       const next = stationList[(idx + 1) % stationList.length];
       play(next);
     },
-    [currentStation, play]
+    [play]
   );
   const prevStation = reactExports.useCallback(
     (stationList) => {
-      if (!currentStation || stationList.length === 0) return;
-      const idx = stationList.findIndex((s) => s.id === currentStation.id);
+      const cur = currentStationRef.current;
+      if (!cur || stationList.length === 0) return;
+      const idx = stationList.findIndex((s) => s.id === cur.id);
       const prev = stationList[(idx - 1 + stationList.length) % stationList.length];
       play(prev);
     },
-    [currentStation, play]
+    [play]
   );
   return {
     currentStation,
