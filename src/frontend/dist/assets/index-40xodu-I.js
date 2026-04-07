@@ -34602,9 +34602,9 @@ const stations = [
   {
     id: "galgalatz",
     name: "Galgalatz",
-    nameHebrew: "גלגלצ",
+    nameHebrew: "גלגלץ",
     frequency: "91.8 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/glz_live.mp3",
+    streamUrl: "https://glzwizzlv.bynetworks.com/glglz_live",
     category: "music",
     logoEmoji: "🎵",
     color: "#D4A017"
@@ -34614,7 +34614,7 @@ const stations = [
     name: "Galei Zahal",
     nameHebrew: 'גלי צה"ל',
     frequency: "102.0 FM",
-    streamUrl: "https://galgalatzwizzlv.bynetworks.com/galgalatz_live.mp3",
+    streamUrl: "https://glzwizzlv.bynetworks.com/glz_live",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB"
@@ -34644,7 +34644,7 @@ const stations = [
     name: "Radio 103FM",
     nameHebrew: "103FM",
     frequency: "103.0 FM",
-    streamUrl: "https://103fm-lyrebird.cdnlive.nimiz.net/103fm",
+    streamUrl: "http://103fm-zeno.streamgates.net/103Fm_high",
     category: "music",
     logoEmoji: "🔥",
     color: "#DC2626"
@@ -34654,40 +34654,50 @@ const stations = [
     name: "Eco 99FM",
     nameHebrew: "אקו 99",
     frequency: "99.0 FM",
-    streamUrl: "https://eco99fm-maariv.cdn.modiinmedia.co.il/eco99fm",
+    streamUrl: "https://eco.streamgates.net/Eco_high",
     category: "music",
     logoEmoji: "🌿",
     color: "#0D9488"
   },
   {
-    id: "radio-darom",
-    name: "Radio Darom",
-    nameHebrew: "רדיו דרום",
-    frequency: "107.7 FM",
-    streamUrl: "https://radiodarom.cdnlive.nimiz.net/darom",
+    id: "radio-tel-aviv",
+    name: "Radio Tel Aviv",
+    nameHebrew: "רדיו תל אביב",
+    frequency: "102.0 FM",
+    streamUrl: "https://radiotelaviv.streamgates.net/RadioTelAviv_high",
     category: "music",
-    logoEmoji: "🌅",
+    logoEmoji: "🌆",
     color: "#EA580C"
   },
   {
-    id: "radio-haifa",
-    name: "Radio Haifa",
-    nameHebrew: "רדיו חיפה",
-    frequency: "107.0 FM",
-    streamUrl: "https://radiohaifa.tonet.co.il/;stream.mp3",
-    category: "talk",
-    logoEmoji: "⚓",
-    color: "#0891B2"
-  },
-  {
-    id: "90fm",
-    name: "Radio 90FM",
-    nameHebrew: "90FM",
-    frequency: "90.0 FM",
-    streamUrl: "https://90fm.cdnlive.nimiz.net/90fm",
+    id: "102fm",
+    name: "Radio 102FM",
+    nameHebrew: "102FM",
+    frequency: "102.0 FM",
+    streamUrl: "http://102fm-zeno.streamgates.net/102FM_high",
     category: "music",
     logoEmoji: "🎸",
     color: "#7C3AED"
+  },
+  {
+    id: "radio-jerusalem",
+    name: "Radio Jerusalem",
+    nameHebrew: "רדיו ירושלים",
+    frequency: "101.3 FM",
+    streamUrl: "https://jeru.streamgates.net/JerusalemRadio_high",
+    category: "talk",
+    logoEmoji: "🕌",
+    color: "#92400E"
+  },
+  {
+    id: "haifa-fm",
+    name: "Haifa FM",
+    nameHebrew: "חי פה",
+    frequency: "107.0 FM",
+    streamUrl: "https://haifafm.streamgates.net/HaifaFM_high",
+    category: "talk",
+    logoEmoji: "⚓",
+    color: "#0891B2"
   },
   {
     id: "kol-chai",
@@ -34700,24 +34710,14 @@ const stations = [
     color: "#B45309"
   },
   {
-    id: "reshet-gimel",
-    name: "Reshet Gimel",
-    nameHebrew: "רשת ג'",
+    id: "reshet-bet",
+    name: "Reshet Bet",
+    nameHebrew: "רשת ב'",
     frequency: "88.0 FM",
-    streamUrl: "https://reshetgimel.cdnlive.nimiz.net/gimel",
-    category: "music",
+    streamUrl: "https://icecast.kan.org.il/kanbet_mp3.mp3",
+    category: "news",
     logoEmoji: "🎺",
     color: "#BE185D"
-  },
-  {
-    id: "radio-jerusalem",
-    name: "Radio Jerusalem",
-    nameHebrew: "רדיו ירושלים",
-    frequency: "101.3 FM",
-    streamUrl: "https://radiojerusalem.cdnlive.nimiz.net/jerusalem",
-    category: "talk",
-    logoEmoji: "🕌",
-    color: "#92400E"
   }
 ];
 const categoryLabels = {
@@ -35133,15 +35133,16 @@ function StationCard({
 }
 function useRadioPlayer() {
   const audioRef = reactExports.useRef(null);
+  const pendingPlayRef = reactExports.useRef(false);
+  const loadingTimeoutRef = reactExports.useRef(null);
+  const currentStationRef = reactExports.useRef(null);
+  const volumeRef = reactExports.useRef(0.8);
+  const isMutedRef = reactExports.useRef(false);
   const [currentStation, setCurrentStation] = reactExports.useState(null);
   const [status, setStatus] = reactExports.useState("idle");
   const [volume, setVolumeState] = reactExports.useState(0.8);
   const [isMuted, setIsMuted] = reactExports.useState(false);
   const [error, setError] = reactExports.useState(null);
-  const loadingTimeoutRef = reactExports.useRef(null);
-  const currentStationRef = reactExports.useRef(null);
-  const volumeRef = reactExports.useRef(0.8);
-  const isMutedRef = reactExports.useRef(false);
   reactExports.useEffect(() => {
     currentStationRef.current = currentStation;
   }, [currentStation]);
@@ -35151,105 +35152,161 @@ function useRadioPlayer() {
   reactExports.useEffect(() => {
     isMutedRef.current = isMuted;
   }, [isMuted]);
-  const destroyAudio = reactExports.useCallback(() => {
+  const clearLoadingTimeoutRef = reactExports.useRef(() => {
     if (loadingTimeoutRef.current) {
       clearTimeout(loadingTimeoutRef.current);
       loadingTimeoutRef.current = null;
     }
-    const audio = audioRef.current;
-    if (audio) {
+  });
+  const startLoadingTimeoutRef = reactExports.useRef(() => {
+    clearLoadingTimeoutRef.current();
+    loadingTimeoutRef.current = setTimeout(() => {
+      pendingPlayRef.current = false;
+      setStatus((prev) => {
+        if (prev === "loading") {
+          setError("לא ניתן להתחבר לתחנה — נסה שוב");
+          return "error";
+        }
+        return prev;
+      });
+    }, 1e4);
+  });
+  reactExports.useEffect(() => {
+    const audio = new Audio();
+    audio.volume = volumeRef.current;
+    audio.muted = isMutedRef.current;
+    audioRef.current = audio;
+    const clearTO = clearLoadingTimeoutRef.current;
+    const setErr = setError;
+    const onCanPlay = () => {
+      if (pendingPlayRef.current) {
+        pendingPlayRef.current = false;
+        clearTO();
+        audio.play().catch((err) => {
+          const domErr = err;
+          console.error(
+            "[RadioPlayer] play() rejected:",
+            domErr.name,
+            domErr.message
+          );
+          if (domErr.name === "NotAllowedError") {
+            setStatus("paused");
+            setErr("לחץ שוב להפעלה (מדיניות הדפדפן)");
+          } else {
+            setStatus("error");
+            setErr("לא ניתן להפעיל את התחנה. בדוק חיבור האינטרנט.");
+          }
+        });
+      }
+    };
+    const onPlaying = () => {
+      clearTO();
+      setStatus("playing");
+      setErr(null);
+    };
+    const onWaiting = () => {
+      setStatus((prev) => prev === "playing" ? "loading" : prev);
+    };
+    const onStalled = () => {
+      setStatus((prev) => prev === "playing" ? "loading" : prev);
+    };
+    const onPause = () => {
+      setStatus((prev) => prev === "error" ? "error" : "paused");
+    };
+    const onEnded = () => {
+      setStatus("paused");
+    };
+    const onError = () => {
+      clearTO();
+      pendingPlayRef.current = false;
+      const mediaErr = audio.error;
+      let msg;
+      if (mediaErr) {
+        switch (mediaErr.code) {
+          case MediaError.MEDIA_ERR_NETWORK:
+            msg = "שגיאת רשת — בדוק את החיבור";
+            break;
+          case MediaError.MEDIA_ERR_DECODE:
+            msg = "לא ניתן לנגן — פורמט לא נתמך";
+            break;
+          case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+            msg = "כתובת השידור אינה נתמכת בדפדפן זה";
+            break;
+          default:
+            msg = "שגיאה בטעינת השידור — נסה שוב";
+        }
+      } else {
+        msg = "שגיאה לא ידועה — נסה שוב";
+      }
+      console.error(
+        "[RadioPlayer] audio error:",
+        mediaErr == null ? void 0 : mediaErr.code,
+        mediaErr == null ? void 0 : mediaErr.message
+      );
+      setStatus("error");
+      setErr(msg);
+    };
+    audio.addEventListener("canplay", onCanPlay);
+    audio.addEventListener("playing", onPlaying);
+    audio.addEventListener("waiting", onWaiting);
+    audio.addEventListener("stalled", onStalled);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+    return () => {
+      clearTO();
+      audio.removeEventListener("canplay", onCanPlay);
+      audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("waiting", onWaiting);
+      audio.removeEventListener("stalled", onStalled);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
       audio.pause();
       audio.src = "";
-      audio.onplaying = null;
-      audio.onwaiting = null;
-      audio.onpause = null;
-      audio.onerror = null;
-      audio.onstalled = null;
-      audio.oncanplay = null;
+      audio.load();
       audioRef.current = null;
-    }
-  }, []);
-  reactExports.useEffect(() => {
-    return () => {
-      destroyAudio();
     };
-  }, [destroyAudio]);
-  const play = reactExports.useCallback(
-    async (station) => {
-      destroyAudio();
+  }, []);
+  const play = reactExports.useCallback((station) => {
+    var _a2;
+    const audio = audioRef.current;
+    if (!audio) return;
+    const isSameStation = ((_a2 = currentStationRef.current) == null ? void 0 : _a2.id) === station.id;
+    const isPaused = audio.paused;
+    if (isSameStation && isPaused && audio.src && audio.readyState >= 2) {
       setError(null);
       setStatus("loading");
-      setCurrentStation(station);
-      currentStationRef.current = station;
-      const audio = new Audio();
-      audio.volume = volumeRef.current;
-      audio.muted = isMutedRef.current;
-      audio.preload = "none";
-      audioRef.current = audio;
-      audio.onplaying = () => {
-        if (loadingTimeoutRef.current) {
-          clearTimeout(loadingTimeoutRef.current);
-          loadingTimeoutRef.current = null;
-        }
-        setStatus("playing");
-        setError(null);
-      };
-      audio.onwaiting = () => {
-        setStatus("loading");
-      };
-      audio.onstalled = () => {
-        setStatus("loading");
-      };
-      audio.onpause = () => {
-        setStatus((prev) => prev === "error" ? "error" : "paused");
-      };
-      audio.onerror = () => {
-        if (loadingTimeoutRef.current) {
-          clearTimeout(loadingTimeoutRef.current);
-          loadingTimeoutRef.current = null;
-        }
-        const err = audio.error;
-        const msg = err && err.code === 4 ? "פורמט השידור אינו נתמך בדפדפן זה" : err && err.code === 3 ? "לא ניתן לטעון את השידור — נסה שוב" : err && err.code === 2 ? "שגיאת רשת — בדוק את החיבור" : "שגיאה בטעינת השידור. נסה שוב.";
-        setStatus("error");
-        setError(msg);
-      };
-      loadingTimeoutRef.current = setTimeout(() => {
-        setStatus((prev) => {
-          if (prev === "loading") {
-            setError("לא ניתן להתחבר לתחנה — נסה שוב");
-            return "error";
-          }
-          return prev;
-        });
-      }, 8e3);
-      audio.src = station.streamUrl;
-      try {
-        await audio.play();
-      } catch (err) {
-        if (loadingTimeoutRef.current) {
-          clearTimeout(loadingTimeoutRef.current);
-          loadingTimeoutRef.current = null;
-        }
+      audio.play().catch((err) => {
         const domErr = err;
+        console.error("[RadioPlayer] resume failed:", domErr.name);
         if (domErr.name === "NotAllowedError") {
           setStatus("paused");
           setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
-        } else if (domErr.name === "AbortError") {
-          setStatus("paused");
-          setError(null);
         } else {
           setStatus("error");
-          setError("לא ניתן להפעיל את התחנה כעת. בדוק חיבור האינטרנט.");
+          setError("לא ניתן להמשיך לנגן — נסה שוב");
         }
-      }
-    },
-    [destroyAudio]
-  );
-  const pause = reactExports.useCallback(() => {
-    if (loadingTimeoutRef.current) {
-      clearTimeout(loadingTimeoutRef.current);
-      loadingTimeoutRef.current = null;
+      });
+      return;
     }
+    audio.pause();
+    clearLoadingTimeoutRef.current();
+    setError(null);
+    setStatus("loading");
+    setCurrentStation(station);
+    currentStationRef.current = station;
+    pendingPlayRef.current = true;
+    audio.src = station.streamUrl;
+    audio.volume = volumeRef.current;
+    audio.muted = isMutedRef.current;
+    audio.preload = "none";
+    audio.load();
+    startLoadingTimeoutRef.current();
+  }, []);
+  const pause = reactExports.useCallback(() => {
+    clearLoadingTimeoutRef.current();
+    pendingPlayRef.current = false;
     const audio = audioRef.current;
     if (audio && !audio.paused) {
       audio.pause();
@@ -35262,15 +35319,17 @@ function useRadioPlayer() {
       const targetStation = station ?? currentStationRef.current;
       if (!targetStation) return;
       const isDifferentStation = station && station.id !== ((_a2 = currentStationRef.current) == null ? void 0 : _a2.id);
+      const audio = audioRef.current;
+      const isCurrentlyPlaying = audio && !audio.paused;
       if (isDifferentStation) {
         play(targetStation);
-      } else if (status === "playing") {
+      } else if (isCurrentlyPlaying) {
         pause();
       } else {
         play(targetStation);
       }
     },
-    [status, play, pause]
+    [play, pause]
   );
   const toggleMute = reactExports.useCallback(() => {
     const audio = audioRef.current;
@@ -35280,9 +35339,9 @@ function useRadioPlayer() {
     setIsMuted(next);
   }, []);
   const setVolume = reactExports.useCallback((value) => {
-    const audio = audioRef.current;
     const clamped = Math.max(0, Math.min(1, value));
     volumeRef.current = clamped;
+    const audio = audioRef.current;
     if (audio) audio.volume = clamped;
     setVolumeState(clamped);
     if (clamped > 0 && isMutedRef.current) {
@@ -35296,8 +35355,7 @@ function useRadioPlayer() {
       const cur = currentStationRef.current;
       if (!cur || stationList.length === 0) return;
       const idx = stationList.findIndex((s) => s.id === cur.id);
-      const next = stationList[(idx + 1) % stationList.length];
-      play(next);
+      play(stationList[(idx + 1) % stationList.length]);
     },
     [play]
   );
@@ -35306,8 +35364,7 @@ function useRadioPlayer() {
       const cur = currentStationRef.current;
       if (!cur || stationList.length === 0) return;
       const idx = stationList.findIndex((s) => s.id === cur.id);
-      const prev = stationList[(idx - 1 + stationList.length) % stationList.length];
-      play(prev);
+      play(stationList[(idx - 1 + stationList.length) % stationList.length]);
     },
     [play]
   );
