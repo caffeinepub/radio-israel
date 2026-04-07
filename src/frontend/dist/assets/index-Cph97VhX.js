@@ -34614,7 +34614,7 @@ const stations = [
     name: "Galei Zahal",
     nameHebrew: "גלי צהל",
     frequency: "102.0 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/galatz_live.mp3",
+    streamUrl: "https://galey-zahal.maariv.co.il/gzahal",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB"
@@ -34624,7 +34624,7 @@ const stations = [
     name: "Kan Bet",
     nameHebrew: "כאן ב",
     frequency: "96.5 FM",
-    streamUrl: "https://icecast.kan.org.il/kanbet.mp3",
+    streamUrl: "https://icecast.kan.org.il/kanbet_mp3.mp3",
     category: "news",
     logoEmoji: "📰",
     color: "#16A34A"
@@ -34634,7 +34634,7 @@ const stations = [
     name: "Kan Gimel",
     nameHebrew: "כאן ג",
     frequency: "99.5 FM",
-    streamUrl: "https://icecast.kan.org.il/kangimel.mp3",
+    streamUrl: "https://icecast.kan.org.il/kangimel_mp3.mp3",
     category: "music",
     logoEmoji: "🎶",
     color: "#9333EA"
@@ -34654,7 +34654,7 @@ const stations = [
     name: "Eco 99FM",
     nameHebrew: "אקו 99",
     frequency: "99.0 FM",
-    streamUrl: "https://eco99fmlv.bynetworks.com/eco99_live.mp3",
+    streamUrl: "https://eco99fm-maariv.cdn.modiinmedia.co.il/eco99fm",
     category: "music",
     logoEmoji: "🌿",
     color: "#0D9488"
@@ -34664,7 +34664,7 @@ const stations = [
     name: "Radio Darom",
     nameHebrew: "רדיו דרום",
     frequency: "107.7 FM",
-    streamUrl: "https://radiodarom.livecdn.co.il/stream",
+    streamUrl: "https://radiodarom.cdnlive.nimiz.net/darom",
     category: "music",
     logoEmoji: "🌅",
     color: "#EA580C"
@@ -34674,7 +34674,7 @@ const stations = [
     name: "Radio Haifa",
     nameHebrew: "רדיו חיפה",
     frequency: "107.0 FM",
-    streamUrl: "https://radiohaifa.livecdn.co.il/stream",
+    streamUrl: "https://radiohaifa.tonet.co.il/;stream.mp3",
     category: "talk",
     logoEmoji: "⚓",
     color: "#0891B2"
@@ -34684,7 +34684,7 @@ const stations = [
     name: "Radio 90FM",
     nameHebrew: "90FM",
     frequency: "90.0 FM",
-    streamUrl: "https://90fm.livecdn.co.il/stream",
+    streamUrl: "https://90fm.cdnlive.nimiz.net/90fm",
     category: "music",
     logoEmoji: "🎸",
     color: "#7C3AED"
@@ -34694,7 +34694,7 @@ const stations = [
     name: "Kol Chai",
     nameHebrew: "קול חי",
     frequency: "105.0 FM",
-    streamUrl: "https://kolchairadio.livecdn.co.il/stream",
+    streamUrl: "https://kolchai.cdnlive.nimiz.net/kolchai",
     category: "talk",
     logoEmoji: "✡️",
     color: "#B45309"
@@ -34704,7 +34704,7 @@ const stations = [
     name: "Reshet Gimel",
     nameHebrew: "רשת ג",
     frequency: "88.0 FM",
-    streamUrl: "https://icecast.kan.org.il/kangimel.mp3",
+    streamUrl: "https://reshetgimel.cdnlive.nimiz.net/gimel",
     category: "music",
     logoEmoji: "🎺",
     color: "#BE185D"
@@ -34714,7 +34714,7 @@ const stations = [
     name: "Radio Jerusalem",
     nameHebrew: "רדיו ירושלים",
     frequency: "101.3 FM",
-    streamUrl: "https://radiojerusalem.livecdn.co.il/stream",
+    streamUrl: "https://radiojerusalem.cdnlive.nimiz.net/jerusalem",
     category: "talk",
     logoEmoji: "🕌",
     color: "#92400E"
@@ -35131,13 +35131,15 @@ function useRadioPlayer() {
   const [currentStation, setCurrentStation] = reactExports.useState(null);
   const [isPlaying, setIsPlaying] = reactExports.useState(false);
   const [isLoading, setIsLoading] = reactExports.useState(false);
-  const [volume, setVolumeState] = reactExports.useState(0.8);
+  const [volume, setVolumeState] = reactExports.useState(1);
   const [isMuted, setIsMuted] = reactExports.useState(false);
   const [error, setError] = reactExports.useState(null);
   reactExports.useEffect(() => {
     const audio = new Audio();
     audio.preload = "none";
-    audio.volume = 0.8;
+    audio.volume = 1;
+    audio.muted = false;
+    audio.crossOrigin = "anonymous";
     audioRef.current = audio;
     const handleCanPlay = () => setIsLoading(false);
     const handleWaiting = () => setIsLoading(true);
@@ -35147,7 +35149,12 @@ function useRadioPlayer() {
       setError(null);
     };
     const handlePause = () => setIsPlaying(false);
+    const handleEnded = () => setIsPlaying(false);
     const handleError = () => {
+      var _a2, _b2;
+      const code = (_a2 = audio.error) == null ? void 0 : _a2.code;
+      const message = (_b2 = audio.error) == null ? void 0 : _b2.message;
+      console.error("Audio error — code:", code, "message:", message);
       setIsLoading(false);
       setIsPlaying(false);
       setError("שגיאה בטעינת התחנה. נסה שוב.");
@@ -35157,6 +35164,7 @@ function useRadioPlayer() {
     audio.addEventListener("waiting", handleWaiting);
     audio.addEventListener("playing", handlePlaying);
     audio.addEventListener("pause", handlePause);
+    audio.addEventListener("ended", handleEnded);
     audio.addEventListener("error", handleError);
     audio.addEventListener("stalled", handleStalled);
     return () => {
@@ -35164,6 +35172,7 @@ function useRadioPlayer() {
       audio.removeEventListener("waiting", handleWaiting);
       audio.removeEventListener("playing", handlePlaying);
       audio.removeEventListener("pause", handlePause);
+      audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
       audio.removeEventListener("stalled", handleStalled);
       audio.pause();
@@ -35171,14 +35180,20 @@ function useRadioPlayer() {
     };
   }, []);
   const play = reactExports.useCallback(
-    (station) => {
+    async (station) => {
       const audio = audioRef.current;
       if (!audio) return;
       setError(null);
       if ((currentStation == null ? void 0 : currentStation.id) === station.id) {
         if (audio.paused) {
           setIsLoading(true);
-          audio.play().catch(() => setError("שגיאה בהפעלת התחנה."));
+          try {
+            await audio.play();
+          } catch (err) {
+            console.error("play() rejected (same station):", err);
+            setIsLoading(false);
+            setError("שגיאה בהפעלת התחנה.");
+          }
         }
         return;
       }
@@ -35186,11 +35201,13 @@ function useRadioPlayer() {
       audio.src = station.streamUrl;
       setCurrentStation(station);
       setIsLoading(true);
-      audio.load();
-      audio.play().catch(() => {
+      try {
+        await audio.play();
+      } catch (err) {
+        console.error("play() rejected (new station):", err);
         setIsLoading(false);
         setError("שגיאה בהפעלת התחנה.");
-      });
+      }
     },
     [currentStation]
   );
@@ -35198,22 +35215,23 @@ function useRadioPlayer() {
     var _a2;
     (_a2 = audioRef.current) == null ? void 0 : _a2.pause();
   }, []);
-  const togglePlay = reactExports.useCallback(() => {
-    var _a2;
+  const togglePlay = reactExports.useCallback(async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
     if (isPlaying) {
-      (_a2 = audioRef.current) == null ? void 0 : _a2.pause();
+      audio.pause();
     } else if (currentStation) {
-      const audio = audioRef.current;
-      if (!audio) return;
       setIsLoading(true);
       if (!audio.src || audio.src !== currentStation.streamUrl) {
         audio.src = currentStation.streamUrl;
-        audio.load();
       }
-      audio.play().catch(() => {
+      try {
+        await audio.play();
+      } catch (err) {
+        console.error("togglePlay() rejected:", err);
         setIsLoading(false);
         setError("שגיאה בהפעלת התחנה.");
-      });
+      }
     }
   }, [isPlaying, currentStation]);
   const toggleMute = reactExports.useCallback(() => {
