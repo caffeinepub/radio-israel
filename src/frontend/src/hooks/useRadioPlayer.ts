@@ -24,12 +24,7 @@ export interface RadioPlayerActions {
 }
 
 export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
-  // Single persistent audio element — created once in useEffect, never recreated
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  // pendingPlay: user wants audio to play; set true before audio.load()
-  // cleared inside the 'canplay' handler after audio.play() is invoked
-  const pendingPlayRef = useRef(false);
 
   // Loading timeout handle
   const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -56,67 +51,29 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
     isMutedRef.current = isMuted;
   }, [isMuted]);
 
-  // Stable helpers stored in refs so useCallback deps stay minimal
-  const clearLoadingTimeoutRef = useRef(() => {
+  const clearLoadingTimeout = useCallback(() => {
     if (loadingTimeoutRef.current) {
       clearTimeout(loadingTimeoutRef.current);
       loadingTimeoutRef.current = null;
     }
-  });
-
-  const startLoadingTimeoutRef = useRef(() => {
-    clearLoadingTimeoutRef.current();
-    loadingTimeoutRef.current = setTimeout(() => {
-      pendingPlayRef.current = false;
-      setStatus((prev) => {
-        if (prev === "loading") {
-          setError("לא ניתן להתחבר לתחנה — נסה שוב");
-          return "error";
-        }
-        return prev;
-      });
-    }, 10000);
-  });
+  }, []);
 
   // Create the audio element ONCE and wire ALL event listeners at creation time
   useEffect(() => {
     const audio = new Audio();
     audio.volume = volumeRef.current;
     audio.muted = isMutedRef.current;
+    // Do NOT set preload here — we set it per-play call
     audioRef.current = audio;
-
-    const clearTO = clearLoadingTimeoutRef.current;
-    const setErr = setError;
-
-    // ── canplay ────────────────────────────────────────────────────────────────
-    // Only call play() from here — never synchronously after setting src
-    const onCanPlay = () => {
-      if (pendingPlayRef.current) {
-        pendingPlayRef.current = false;
-        clearTO();
-        audio.play().catch((err: unknown) => {
-          const domErr = err as DOMException;
-          console.error(
-            "[RadioPlayer] play() rejected:",
-            domErr.name,
-            domErr.message,
-          );
-          if (domErr.name === "NotAllowedError") {
-            setStatus("paused");
-            setErr("לחץ שוב להפעלה (מדיניות הדפדפן)");
-          } else {
-            setStatus("error");
-            setErr("לא ניתן להפעיל את התחנה. בדוק חיבור האינטרנט.");
-          }
-        });
-      }
-    };
 
     // ── playing ────────────────────────────────────────────────────────────────
     const onPlaying = () => {
-      clearTO();
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
       setStatus("playing");
-      setErr(null);
+      setError(null);
     };
 
     // ── waiting / stalled ──────────────────────────────────────────────────────
@@ -140,8 +97,10 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
 
     // ── error ─────────────────────────────────────────────────────────────────
     const onError = () => {
-      clearTO();
-      pendingPlayRef.current = false;
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
       const mediaErr = audio.error;
       let msg: string;
       if (mediaErr) {
@@ -150,10 +109,10 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
             msg = "שגיאת רשת — בדוק את החיבור";
             break;
           case MediaError.MEDIA_ERR_DECODE:
-            msg = "לא ניתן לנגן — פורמט לא נתמך";
+            msg = "לא ניתן לנגן — שגיאת פענוח";
             break;
           case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-            msg = "כתובת השידור אינה נתמכת בדפדפן זה";
+            msg = "כתובת השידור אינה נתמכת — נסה שוב";
             break;
           default:
             msg = "שגיאה בטעינת השידור — נסה שוב";
@@ -165,12 +124,13 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
         "[RadioPlayer] audio error:",
         mediaErr?.code,
         mediaErr?.message,
+        "src:",
+        audio.src,
       );
       setStatus("error");
-      setErr(msg);
+      setError(msg);
     };
 
-    audio.addEventListener("canplay", onCanPlay);
     audio.addEventListener("playing", onPlaying);
     audio.addEventListener("waiting", onWaiting);
     audio.addEventListener("stalled", onStalled);
@@ -179,8 +139,7 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
     audio.addEventListener("error", onError);
 
     return () => {
-      clearTO();
-      audio.removeEventListener("canplay", onCanPlay);
+      if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("waiting", onWaiting);
       audio.removeEventListener("stalled", onStalled);
@@ -189,73 +148,134 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
       audio.removeEventListener("error", onError);
       audio.pause();
       audio.src = "";
-      audio.load(); // abort any pending network request
+      audio.load();
       audioRef.current = null;
     };
   }, []); // run exactly once
 
   // ── play ────────────────────────────────────────────────────────────────────
-  const play = useCallback((station: Station) => {
-    const audio = audioRef.current;
-    if (!audio) return;
+  //
+  // CRITICAL iOS Safari fix:
+  // audio.play() MUST be called synchronously inside the user gesture handler.
+  // Deferring play() to a canplay/loadeddata callback breaks iOS autoplay policy
+  // because those events fire asynchronously, outside the gesture context.
+  //
+  // The correct pattern: set src → call play() immediately → browser buffers and
+  // starts playing as soon as data arrives. play() returns a Promise; we .catch()
+  // any autoplay rejections. The 'playing' event confirms actual playback started.
+  //
+  const play = useCallback(
+    (station: Station) => {
+      const audio = audioRef.current;
+      if (!audio) return;
 
-    const isSameStation = currentStationRef.current?.id === station.id;
-    const isPaused = audio.paused;
+      const isSameStation = currentStationRef.current?.id === station.id;
 
-    // Resume: same station, paused, has a valid src already buffered
-    if (isSameStation && isPaused && audio.src && audio.readyState >= 2) {
+      // Resume: same station, audio is paused but has a buffered src
+      if (isSameStation && audio.paused && audio.src && audio.readyState >= 2) {
+        setError(null);
+        setStatus("loading");
+        audio
+          .play()
+          .then(() => {
+            // 'playing' event will set status to 'playing'
+          })
+          .catch((err: unknown) => {
+            const domErr = err as DOMException;
+            console.error(
+              "[RadioPlayer] resume rejected:",
+              domErr.name,
+              domErr.message,
+            );
+            if (domErr.name === "NotAllowedError") {
+              setStatus("paused");
+              setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
+            } else {
+              setStatus("error");
+              setError("לא ניתן להמשיך לנגן — נסה שוב");
+            }
+          });
+        return;
+      }
+
+      // New station (or re-play same station from scratch):
+      // Stop current stream first.
+      audio.pause();
+      clearLoadingTimeout();
+
       setError(null);
       setStatus("loading");
-      audio.play().catch((err: unknown) => {
-        const domErr = err as DOMException;
-        console.error("[RadioPlayer] resume failed:", domErr.name);
-        if (domErr.name === "NotAllowedError") {
-          setStatus("paused");
-          setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
-        } else {
-          setStatus("error");
-          setError("לא ניתן להמשיך לנגן — נסה שוב");
-        }
-      });
-      return;
-    }
+      setCurrentStation(station);
+      currentStationRef.current = station;
 
-    // New station or re-play: stop current, load new src, wait for canplay
-    audio.pause();
-    clearLoadingTimeoutRef.current();
+      // Set the new source — do NOT call audio.load() explicitly here.
+      // Setting audio.src and then calling play() is the iOS-safe pattern.
+      // The browser will automatically abort the previous request and start the new one.
+      audio.src = station.streamUrl;
+      audio.volume = volumeRef.current;
+      audio.muted = isMutedRef.current;
 
-    setError(null);
-    setStatus("loading");
-    setCurrentStation(station);
-    currentStationRef.current = station;
+      // SYNCHRONOUS play() call — this is what iOS Safari requires to honour the gesture.
+      // The browser will start buffering AND begin playback as soon as data arrives.
+      // We do NOT wait for canplay/loadeddata before calling play().
+      audio
+        .play()
+        .then(() => {
+          // Playback started (or is pending buffering). 'playing' event confirms it.
+          // Clear any old timeout that may be lingering.
+          clearLoadingTimeout();
+        })
+        .catch((err: unknown) => {
+          const domErr = err as DOMException;
+          console.error(
+            "[RadioPlayer] play() rejected:",
+            domErr.name,
+            domErr.message,
+          );
 
-    // Signal canplay handler to call audio.play() when audio is ready
-    pendingPlayRef.current = true;
+          if (domErr.name === "NotAllowedError") {
+            // Browser autoplay policy blocked the play.
+            // This should not happen when called from a user gesture, but
+            // may happen in some edge cases (e.g. gesture consumed by a different async path).
+            setStatus("paused");
+            setError("לחץ שוב להפעלה (מדיניות הדפדפן)");
+          } else if (domErr.name === "AbortError") {
+            // Typically happens when a new play() call interrupts a previous one.
+            // This is benign — the new play() will take over. Ignore silently.
+            console.warn(
+              "[RadioPlayer] play() aborted (likely replaced by newer call)",
+            );
+          } else {
+            setStatus("error");
+            setError("לא ניתן להפעיל את התחנה — בדוק חיבור אינטרנט");
+          }
+        });
 
-    audio.src = station.streamUrl;
-    // Hint to Safari that the stream is MP3 audio — helps with MEDIA_ERR_SRC_NOT_SUPPORTED
-    audio.setAttribute("type", "audio/mpeg");
-    audio.volume = volumeRef.current;
-    audio.muted = isMutedRef.current;
-    audio.preload = "none";
-
-    // load() tells the browser to start fetching; canplay event fires when ready to play
-    audio.load();
-
-    // Timeout guard: surface error if canplay never fires within 10 seconds
-    startLoadingTimeoutRef.current();
-  }, []);
+      // Safety timeout: if neither 'playing' nor 'error' fires within 15s,
+      // surface a user-facing error so we never get stuck on "loading".
+      loadingTimeoutRef.current = setTimeout(() => {
+        loadingTimeoutRef.current = null;
+        setStatus((prev) => {
+          if (prev === "loading") {
+            setError("לא ניתן להתחבר לתחנה — נסה שוב");
+            return "error";
+          }
+          return prev;
+        });
+      }, 15000);
+    },
+    [clearLoadingTimeout],
+  );
 
   // ── pause ───────────────────────────────────────────────────────────────────
   const pause = useCallback(() => {
-    clearLoadingTimeoutRef.current();
-    pendingPlayRef.current = false;
+    clearLoadingTimeout();
     const audio = audioRef.current;
     if (audio && !audio.paused) {
       audio.pause();
     }
     setStatus("paused");
-  }, []);
+  }, [clearLoadingTimeout]);
 
   // ── togglePlay ──────────────────────────────────────────────────────────────
   const togglePlay = useCallback(
