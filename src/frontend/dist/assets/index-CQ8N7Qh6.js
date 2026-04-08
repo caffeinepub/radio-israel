@@ -34604,7 +34604,7 @@ const stations = [
     name: "Galgalatz",
     nameHebrew: "גלגלץ",
     frequency: "91.8 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/glglz_live",
+    streamUrl: "https://glzwizzlv.bynetcdn.com/glglz_mp3",
     category: "music",
     logoEmoji: "🎵",
     color: "#D4A017"
@@ -34614,7 +34614,7 @@ const stations = [
     name: "Galei Zahal",
     nameHebrew: 'גלי צה"ל',
     frequency: "102.0 FM",
-    streamUrl: "https://glzwizzlv.bynetworks.com/glz_live",
+    streamUrl: "https://glzwizzlv.bynetcdn.com/galatz_mp3",
     category: "talk",
     logoEmoji: "📻",
     color: "#2563EB"
@@ -34644,7 +34644,7 @@ const stations = [
     name: "Radio 103FM",
     nameHebrew: "103FM",
     frequency: "103.0 FM",
-    streamUrl: "http://103fm-zeno.streamgates.net/103Fm_high",
+    streamUrl: "https://103fm.bynetcdn.com/103fm_mp3",
     category: "music",
     logoEmoji: "🔥",
     color: "#DC2626"
@@ -34654,7 +34654,7 @@ const stations = [
     name: "Eco 99FM",
     nameHebrew: "אקו 99",
     frequency: "99.0 FM",
-    streamUrl: "https://eco.streamgates.net/Eco_high",
+    streamUrl: "https://eco99.bynetcdn.com/eco99fm_mp3",
     category: "music",
     logoEmoji: "🌿",
     color: "#0D9488"
@@ -34664,7 +34664,7 @@ const stations = [
     name: "Radio Tel Aviv",
     nameHebrew: "רדיו תל אביב",
     frequency: "102.0 FM",
-    streamUrl: "https://radiotelaviv.streamgates.net/RadioTelAviv_high",
+    streamUrl: "https://radiorama.bynetcdn.com/radiorama_mp3",
     category: "music",
     logoEmoji: "🌆",
     color: "#EA580C"
@@ -34674,7 +34674,7 @@ const stations = [
     name: "Radio 102FM",
     nameHebrew: "102FM",
     frequency: "102.0 FM",
-    streamUrl: "http://102fm-zeno.streamgates.net/102FM_high",
+    streamUrl: "https://102fm.bynetcdn.com/102fm_mp3",
     category: "music",
     logoEmoji: "🎸",
     color: "#7C3AED"
@@ -34684,7 +34684,7 @@ const stations = [
     name: "Radio Jerusalem",
     nameHebrew: "רדיו ירושלים",
     frequency: "101.3 FM",
-    streamUrl: "https://jeru.streamgates.net/JerusalemRadio_high",
+    streamUrl: "https://radiojerusalem.bynetcdn.com/radiojerusalem_mp3",
     category: "talk",
     logoEmoji: "🕌",
     color: "#92400E"
@@ -34694,7 +34694,7 @@ const stations = [
     name: "Haifa FM",
     nameHebrew: "חי פה",
     frequency: "107.0 FM",
-    streamUrl: "https://haifafm.streamgates.net/HaifaFM_high",
+    streamUrl: "https://haifafm.bynetcdn.com/haifafm_mp3",
     category: "talk",
     logoEmoji: "⚓",
     color: "#0891B2"
@@ -34704,7 +34704,7 @@ const stations = [
     name: "Kol Chai",
     nameHebrew: "קול חי",
     frequency: "105.0 FM",
-    streamUrl: "https://kolchai.cdnlive.nimiz.net/kolchai",
+    streamUrl: "https://kolchai.bynetcdn.com/kolchai_mp3",
     category: "talk",
     logoEmoji: "✡️",
     color: "#B45309"
@@ -35298,6 +35298,7 @@ function useRadioPlayer() {
     currentStationRef.current = station;
     pendingPlayRef.current = true;
     audio.src = station.streamUrl;
+    audio.setAttribute("type", "audio/mpeg");
     audio.volume = volumeRef.current;
     audio.muted = isMutedRef.current;
     audio.preload = "none";

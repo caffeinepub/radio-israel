@@ -233,6 +233,8 @@ export function useRadioPlayer(): RadioPlayerState & RadioPlayerActions {
     pendingPlayRef.current = true;
 
     audio.src = station.streamUrl;
+    // Hint to Safari that the stream is MP3 audio — helps with MEDIA_ERR_SRC_NOT_SUPPORTED
+    audio.setAttribute("type", "audio/mpeg");
     audio.volume = volumeRef.current;
     audio.muted = isMutedRef.current;
     audio.preload = "none";
